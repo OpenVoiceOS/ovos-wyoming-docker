@@ -25,7 +25,10 @@ sys.path.insert(0, str(ROOT))
 from healthcheck import describe  # noqa: E402
 
 COMPOSE_TEXT = (ROOT / "docker-compose.yml").read_text()
-SERVICES = yaml.safe_load(COMPOSE_TEXT)["services"]
+COMPOSE = yaml.safe_load(COMPOSE_TEXT)
+# The service persona is not a Wyoming server, and has no ports.
+SERVICES = {name: service for name, service in COMPOSE["services"].items() if "ports" in service}
+MODELS_TEXT = (ROOT / "docs" / "models.md").read_text()
 RUNNING = [name for name in os.environ.get("WYOMING_SERVICES", "").split(",") if name]
 
 
@@ -51,10 +54,39 @@ def test_ports_are_different():
 
 
 def test_each_service_has_a_volume_for_its_models():
-    volumes = yaml.safe_load(COMPOSE_TEXT)["volumes"]
     for name, service in SERVICES.items():
         assert f"{name}-models:/models" in service["volumes"]
-        assert f"{name}-models" in volumes
+        assert f"{name}-models" in COMPOSE["volumes"]
+
+
+def table_rows(heading: str) -> list[list[str]]:
+    """The cells of the first table below a heading of docs/models.md."""
+    section = MODELS_TEXT.split(f"\n## {heading}\n")[1].split("\n## ")[0]
+    lines = [line for line in section.splitlines() if line.startswith("|")]
+    return [[cell.strip(" `") for cell in line.strip("|").split("|")] for line in lines[2:]]
+
+
+def test_each_older_image_has_a_service():
+    rows = table_rows("The older images")
+    assert {row[1] for row in rows} <= set(COMPOSE["services"])
+    images = [row[0] for row in rows + table_rows("Images without a service")]
+    assert len(images) == len(set(images)) == 53
+
+
+def test_only_the_services_with_models_have_values_in_the_table():
+    with_values = {row[1] for row in table_rows("The older images") if row[2] or row[3]}
+    assert with_values == {row[0] for row in table_rows("Select a model")}
+
+
+def test_the_section_of_the_configuration_is_the_plugin_of_the_service():
+    for service, section, _ in table_rows("Select a model"):
+        assert SERVICES[service]["command"][1] == section
+
+
+def test_readme_has_each_service():
+    readme = (ROOT / "README.md").read_text()
+    for name in COMPOSE["services"]:
+        assert f"| `{name}` |" in readme
 
 
 def test_the_wake_word_of_the_configuration_exists():
