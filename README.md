@@ -96,8 +96,10 @@ model and the language for each older image.
 
 ## Testing
 
-`docker compose ps` shows `healthy` when a server answers. See
-[`tests/test_services.py`](tests/test_services.py) for the checks of all services.
+`docker compose ps` shows `healthy` when a server answers.
+[`tests/test_services.py`](tests/test_services.py) checks the files without a container.
+[`tests/test_requests.py`](tests/test_requests.py) sends a real request to each running
+service, and needs `espeak-ng` on your computer.
 
 ---
 

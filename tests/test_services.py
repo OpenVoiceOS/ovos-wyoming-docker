@@ -1,40 +1,19 @@
-"""Check the compose file, and ask each running server for its Info.
+"""Check the compose file, the configuration and the documentation, without a container.
 
-    uv pip install pytest pyyaml wyoming
-    docker compose up -d --wait --wait-timeout 900
-    WYOMING_SERVICES=stt,tts,wakeword pytest tests
+    uv run --no-project --with pytest,pyyaml,wyoming pytest tests/test_services.py
 """
 
-import asyncio
 import json
-import os
 import re
 import shutil
 import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 import yaml
-from wyoming.client import AsyncTcpClient
-from wyoming.tts import Synthesize
 
-ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT))
+from services import COMPOSE, COMPOSE_TEXT, ROOT, SERVICES, host_port
 
-from healthcheck import describe  # noqa: E402
-
-COMPOSE_TEXT = (ROOT / "docker-compose.yml").read_text()
-COMPOSE = yaml.safe_load(COMPOSE_TEXT)
-# The service persona is not a Wyoming server, and has no ports.
-SERVICES = {name: service for name, service in COMPOSE["services"].items() if "ports" in service}
 MODELS_TEXT = (ROOT / "docs" / "models.md").read_text()
-RUNNING = [name for name in os.environ.get("WYOMING_SERVICES", "").split(",") if name]
-
-
-def host_port(service: str) -> int:
-    variable, default = re.fullmatch(r"\$\{(\w+):-(\d+)\}:8080", SERVICES[service]["ports"][0]).groups()
-    return int(os.environ.get(variable, default))
 
 
 @pytest.mark.skipif(not shutil.which("docker"), reason="docker is not installed")
@@ -83,6 +62,11 @@ def test_the_section_of_the_configuration_is_the_plugin_of_the_service():
         assert SERVICES[service]["command"][1] == section
 
 
+def test_the_workflow_tests_each_service():
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "test.yml").read_text())
+    assert set(workflow["jobs"]["service"]["strategy"]["matrix"]["service"]) == set(COMPOSE["services"])
+
+
 def test_readme_has_each_service():
     readme = (ROOT / "README.md").read_text()
     for name in COMPOSE["services"]:
@@ -92,34 +76,3 @@ def test_readme_has_each_service():
 def test_the_wake_word_of_the_configuration_exists():
     config = json.loads((ROOT / "config" / "mycroft.conf").read_text())
     assert config["listener"]["wake_word"] in config["hotwords"]
-
-
-@pytest.mark.skipif(not RUNNING, reason="WYOMING_SERVICES names no running service")
-@pytest.mark.parametrize("name", RUNNING)
-def test_server_answers_describe(name):
-    info = asyncio.run(describe("127.0.0.1", host_port(name)))
-    server = SERVICES[name]["build"]["args"]["SERVER"]
-    if server == "wakeword":
-        assert info.wake[0].models
-    elif server == "stt":
-        assert info.asr[0].name == SERVICES[name]["command"][1]
-        assert info.asr[0].models[0].languages
-    else:
-        assert info.tts[0].name == SERVICES[name]["command"][1]
-        assert info.tts[0].voices
-
-
-async def speak(port: int) -> int:
-    """The number of audio bytes for one sentence."""
-    async with AsyncTcpClient("127.0.0.1", port, read_timeout=60) as client:
-        await client.write_event(Synthesize(text="one two three").event())
-        size = 0
-        while (event := await client.read_event()) and event.type != "audio-stop":
-            assert event.type != "error", event.data
-            size += len(event.payload or b"")
-        return size
-
-
-@pytest.mark.parametrize("name", [n for n in RUNNING if SERVICES[n]["build"]["args"]["SERVER"] == "tts"])
-def test_tts_speaks(name):
-    assert asyncio.run(speak(host_port(name))) > 10000

@@ -1,3 +1,4 @@
 .env
 .worktrees/
 __pycache__/
+messagebus.log
