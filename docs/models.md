@@ -1,11 +1,17 @@
 # Services and models
-
-[README](../README.md) | Services and models
+<!-- agent-hint
+covers: models, languages, GPU settings, older images, the persona service
+source: docker-compose.yml, config/mycroft.conf, persona-ovos/
+generated: no
+verify: uv run --no-project --with pytest,pyyaml,wyoming pytest -q tests/test_services.py
+see: index.md
+-->
 
 The compose file has one service for each plugin. The model and the language are values
 in `config/mycroft.conf`.
 
 - [Select a model](#select-a-model)
+- [Change from the older images](#change-from-the-older-images)
 - [The older images](#the-older-images)
 - [Images without a service](#images-without-a-service)
 - [NVIDIA GPU](#nvidia-gpu)
@@ -44,6 +50,28 @@ docker compose --profile stt-whisper up -d
 The service downloads the model at the first start and keeps it in its volume. To run two
 models at the same time, copy the service, and give the copy its own port, volume and
 configuration file.
+
+## Change from the older images
+
+The older setup had one image for each model. Before you start the new services, stop and
+remove the older containers, because some ports are the same. In the folder of this repository,
+this command removes them:
+
+```bash
+docker compose down --remove-orphans
+```
+
+| | Older setup | This setup |
+|---|---|---|
+| Images | `ovos-wyoming-<name>`, from a registry account | `ovos-wyoming-<server>-<plugin>`, built on your computer |
+| Services | `wyoming-ovos-<name>`, `ovos-assist-agent` | the names in the tables above, `persona` |
+| Ports | 10500, 10501, 10600, 10604, 10605, 10900 | the same ports for the same plugins |
+| Ports 10601 to 10603 | Matxa, Google Translate, Mimic | [no service](#images-without-a-service) |
+| Models | in the image, one image for each model | in a volume, set in the configuration |
+| Configuration | `${CONFIG_BASE_DIR}/mycroft.conf` | `config/mycroft.conf`, or the file in `MYCROFT_CONF` |
+
+The table in [The older images](#the-older-images) gives the service, the
+model and the language for each older image.
 
 ## The older images
 
@@ -183,4 +211,4 @@ The agent plugin is `ovos-messagebus`. The older solver `ovos-solver-bus-plugin`
 `ovos-bus-client` 2.0 and later. If you have your own `persona.json`, change the name.
 
 ---
-[Home](../README.md)
+[Home](index.md)
