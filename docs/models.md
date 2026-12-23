@@ -45,9 +45,6 @@ The service downloads the model at the first start and keeps it in its volume. T
 models at the same time, copy the service, and give the copy its own port, volume and
 configuration file.
 
-The images of `stt-whisper`, `stt-citrinet`, `stt-nemo` and `tts-sam` are not tested with
-a real request.
-
 ## The older images
 
 Each row is one older image, without the account name. An empty cell means that the value
