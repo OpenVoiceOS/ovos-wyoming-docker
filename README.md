@@ -60,7 +60,9 @@ These services start only with their profile, for example
 | **Speech-to-text** | `ovos-stt-plugin-fasterwhisper` |
 | **Text-to-speech** | `ovos-tts-plugin-piper` |
 | **Add streaming wake word** (menu of the dialog), **Wake word engine** | `ovos-wakeword-plugins` |
-| **Wake word** | `wake-word via ovos-ww-plugin-vosk`: the wake word "hey mycroft" |
+| **Wake word** | keep the entry that Home Assistant selects, `wake-word via ovos-ww-plugin-vosk` |
+
+The selected wake word is "hey mycroft". Other wake words of the service have the same label.
 
 Home Assistant does not discover the services by itself. A wake word needs a voice device that
 sends its audio to Home Assistant.
