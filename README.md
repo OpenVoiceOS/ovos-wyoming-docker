@@ -66,12 +66,16 @@ Point your Wyoming satellites to OVOS.
 
 ## Configuration
 
-All services read [`config/mycroft.conf`](config/mycroft.conf): the language, the
-models, the voices and the wake words. Restart the services after a change:
+All Wyoming services read [`config/mycroft.conf`](config/mycroft.conf): the language, the
+models, the voices and the wake words. All users of the host must have permission to read the file. Restart each service
+that uses the change, by its name:
 
 ```bash
-docker compose restart
+docker compose restart stt
 ```
+
+Without a name, `docker compose restart` leaves out the services that have a profile, and gives
+no error.
 
 To use another file or other ports, copy `.env.example` to `.env` and change the values.
 
