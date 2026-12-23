@@ -67,8 +67,9 @@ Point your Wyoming satellites to OVOS.
 ## Configuration
 
 All Wyoming services read [`config/mycroft.conf`](config/mycroft.conf): the language, the
-models, the voices and the wake words. All users of the host must have permission to read the file. Restart each service
-that uses the change, by its name:
+models, the voices and the wake words. The containers read the file as a normal user, usually
+with the ID 1000. That user must have permission to read it. Restart each service that uses the
+change, by its name:
 
 ```bash
 docker compose restart stt

@@ -172,8 +172,8 @@ The older `-rocm` images were variants of the Whisper, MyNorthAI, HiTZ and NeMo 
 `persona` is not a Wyoming server. It gives OVOS to Home Assistant as an agent, through
 the Ollama integration on port 8337. It needs a running `ovos-core`, and connects to the
 messagebus at `127.0.0.1:8181`. The file `persona-ovos/persona.json` sets the address.
-All users of the host must have permission to read this file. After a change, restart the service
-with `docker compose restart persona`.
+The container reads the file as a normal user, usually with the ID 1000. That user must have
+permission to read it. After a change, restart the service with `docker compose restart persona`.
 
 The container uses the network of the host. The API listens on all addresses of the host, it has
 no password, and it accepts requests from all web pages. Use a firewall to limit the devices
