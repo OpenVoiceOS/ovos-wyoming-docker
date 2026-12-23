@@ -1,4 +1,11 @@
 # OVOS Wyoming Docker
+<!-- agent-hint
+covers: the services, how to start them and how to add them to Home Assistant
+source: docker-compose.yml, config/mycroft.conf, Dockerfile
+generated: no
+verify: for p in 10502 10606 10900; do grep -q ":-$p}:8080" docker-compose.yml && grep -v '^verify:' README.md | grep -q "$p" || exit 1; done
+see: docs/index.md
+-->
 
 A collection of Docker images for running [OVOS](https://openvoiceos.org) services using the [Wyoming Protocol](https://github.com/Rhasspy/wyoming). Use these images to run TTS, STT, and wake word services with Docker and Docker Compose.
 
@@ -43,8 +50,22 @@ These services start only with their profile, for example
 
 ### Add to Home Assistant
 
-Add each service with the Wyoming integration: enter the address of the Docker host
-and the port of the service. Home Assistant does not discover the services by itself.
+1. In Home Assistant, open **Settings > Devices & services > Add integration > Wyoming
+   Protocol**. In **Host**, give the address of the Docker host. In **Port**, give `10502`.
+2. Do step 1 again with port `10606`, and again with port `10900`.
+3. Open **Settings > Voice assistants**, select **Add assistant**, and set:
+
+| Setting | Value |
+| :--- | :--- |
+| **Speech-to-text** | `ovos-stt-plugin-fasterwhisper` |
+| **Text-to-speech** | `ovos-tts-plugin-piper` |
+| **Add streaming wake word** (menu of the dialog), **Wake word engine** | `ovos-wakeword-plugins` |
+| **Wake word** | keep the entry that Home Assistant selects, `wake-word via ovos-ww-plugin-vosk` |
+
+The selected wake word is "hey mycroft". Other wake words of the service have the same label.
+
+Home Assistant does not discover the services by itself. A wake word needs a voice device that
+sends its audio to Home Assistant.
 
 ![image](https://github.com/user-attachments/assets/ad44dbea-1cae-4dbd-9a9d-0bdb9688f98f)
 
@@ -101,27 +122,13 @@ write WAV files.
 
 ---
 
-## Change from the older images
+## Documentation
 
-The older setup had one image for each model. Before you start the new services, stop and
-remove the older containers, because some ports are the same. In the folder of this repository,
-this command removes them:
-
-```bash
-docker compose down --remove-orphans
-```
-
-| | Older setup | This setup |
-|---|---|---|
-| Images | `ovos-wyoming-<name>`, from a registry account | `ovos-wyoming-<server>-<plugin>`, built on your computer |
-| Services | `wyoming-ovos-<name>`, `ovos-assist-agent` | the names in the tables above, `persona` |
-| Ports | 10500, 10501, 10600, 10604, 10605, 10900 | the same ports for the same plugins |
-| Ports 10601 to 10603 | Matxa, Google Translate, Mimic | [no service](docs/models.md#images-without-a-service) |
-| Models | in the image, one image for each model | in a volume, set in the configuration |
-| Configuration | `${CONFIG_BASE_DIR}/mycroft.conf` | `config/mycroft.conf`, or the file in `MYCROFT_CONF` |
-
-The table in [The older images](docs/models.md#the-older-images) gives the service, the
-model and the language for each older image.
+| Page | What you get there |
+| :--- | :--- |
+| [Documentation index](docs/index.md) | the pages in reading order |
+| [Services and models](docs/models.md) | models, languages, GPU settings, the persona service |
+| [Change from the older images](docs/models.md#change-from-the-older-images) | the services that replace the images of a registry |
 
 ---
 
@@ -142,8 +149,8 @@ Pull requests are welcome. For a major change, open an issue first to discuss th
 
 ## Related projects
 
-- [OpenVoiceOS/ovos-core](https://github.com/OpenVoiceOS/ovos-core) — the OVOS assistant core.
-- [Rhasspy/wyoming](https://github.com/Rhasspy/wyoming) — the Wyoming Protocol used by these services.
+- [OpenVoiceOS/ovos-core](https://github.com/OpenVoiceOS/ovos-core): the OVOS assistant core.
+- [Rhasspy/wyoming](https://github.com/Rhasspy/wyoming): the Wyoming Protocol of these services.
 
 ## Credits
 
