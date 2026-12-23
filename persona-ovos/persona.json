@@ -1,10 +1,10 @@
 {
   "name": "Open Voice OS",
   "solvers": [
-    "ovos-solver-bus-plugin",
+    "ovos-messagebus",
     "ovos-solver-failure-plugin"
   ],
-  "ovos-solver-bus-plugin": {
+  "ovos-messagebus": {
     "autoconnect": true,
     "host": "127.0.0.1",
     "port": 8181

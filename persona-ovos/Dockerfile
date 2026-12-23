@@ -5,6 +5,9 @@ ARG IMAGE
 COPY ./requirements.txt/ requirements.txt
 RUN pip install -r requirements.txt
 
-COPY ./persona.json/ persona.json
+RUN useradd --create-home ovos
+USER ovos
+WORKDIR /home/ovos
 
-CMD ["ovos-persona-server", "--persona", "persona.json"]
+# docker-compose.yml mounts persona.json here
+CMD ["ovos-persona-server", "--persona", "/persona.json"]

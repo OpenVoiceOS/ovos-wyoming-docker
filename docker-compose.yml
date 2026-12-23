@@ -1,94 +1,185 @@
-services:
+# docker compose up -d                                  the services stt, tts and wakeword
+# docker compose --profile tts-nos up -d                and one of the others
+#
+# Another plugin: see "Configuration" in README.md.
 
-  ovos-assist-agent:
-    image: ovos-persona/ovos-core
-    restart: always
-    container_name: ovos_core_persona
-    # network_mode: host in order to be able to connect to the bus
+x-service: &service
+  restart: unless-stopped
+
+x-config: &config ${MYCROFT_CONF:-./config/mycroft.conf}:/etc/mycroft/mycroft.conf:ro
+
+services:
+  stt:
+    <<: *service
+    image: ovos-wyoming-stt-fasterwhisper
+    build:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-fasterwhisper>=0.4.1a6
+    command: ["--plugin-name", "ovos-stt-plugin-fasterwhisper"]
+    ports: ["${STT_PORT:-10502}:8080"]
+    volumes: [*config, "stt-models:/models"]
+
+  tts:
+    <<: *service
+    image: ovos-wyoming-tts-piper
+    build:
+      context: .
+      args:
+        SERVER: tts
+        PLUGINS: ovos-tts-plugin-piper>=0.2.6a2
+        APT_PACKAGES: espeak-ng
+    command: ["--plugin-name", "ovos-tts-plugin-piper"]
+    ports: ["${TTS_PORT:-10606}:8080"]
+    volumes: [*config, "tts-models:/models"]
+
+  wakeword:
+    <<: *service
+    image: ovos-wyoming-wakeword-vosk
+    build:
+      context: .
+      args:
+        SERVER: wakeword
+        PLUGINS: ovos-ww-plugin-vosk>=0.1.14a1
+    ports: ["${WAKEWORD_PORT:-10900}:8080"]
+    volumes: [*config, "wakeword-models:/models"]
+
+  # Sends the audio to Google.
+  stt-chromium:
+    <<: *service
+    profiles: [stt-chromium]
+    image: ovos-wyoming-stt-chromium
+    build:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-chromium
+        APT_PACKAGES: flac
+    command: ["--plugin-name", "ovos-stt-plugin-chromium"]
+    ports: ["${STT_CHROMIUM_PORT:-10500}:8080"]
+    volumes: [*config, "stt-chromium-models:/models"]
+
+  # Sends the audio to the servers of the configuration, or else to public OVOS servers.
+  stt-server:
+    <<: *service
+    profiles: [stt-server]
+    image: ovos-wyoming-stt-server
+    build:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-server>=0.1.6a1
+    command: ["--plugin-name", "ovos-stt-plugin-server"]
+    ports: ["${STT_SERVER_PORT:-10501}:8080"]
+    volumes: [*config, "stt-server-models:/models"]
+
+  # Whisper models of Hugging Face, with torch. See docs/models.md.
+  stt-whisper:
+    <<: *service
+    profiles: [stt-whisper]
+    image: ovos-wyoming-stt-whisper
+    build:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-whisper>=0.1.5a3 torch
+        APT_PACKAGES: ffmpeg
+    command: ["--plugin-name", "ovos-stt-plugin-whisper"]
+    ports: ["${STT_WHISPER_PORT:-10503}:8080"]
+    volumes: [*config, "stt-whisper-models:/models"]
+
+  # One small model for each of nine languages. See docs/models.md.
+  stt-citrinet:
+    <<: *service
+    profiles: [stt-citrinet]
+    image: ovos-wyoming-stt-citrinet
+    build:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-citrinet>=0.1.2a1
+    command: ["--plugin-name", "ovos-stt-plugin-citrinet"]
+    ports: ["${STT_CITRINET_PORT:-10504}:8080"]
+    volumes: [*config, "stt-citrinet-models:/models"]
+
+  # NVIDIA NeMo models, and the Basque model of HiTZ. See docs/models.md.
+  stt-nemo:
+    <<: *service
+    profiles: [stt-nemo]
+    image: ovos-wyoming-stt-nemo
+    build:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-nemo>=0.2.7a1
+        APT_PACKAGES: ffmpeg
+    command: ["--plugin-name", "ovos-stt-plugin-nemo"]
+    ports: ["${STT_NEMO_PORT:-10505}:8080"]
+    volumes: [*config, "stt-nemo-models:/models"]
+
+  # Sends the text to the servers of the configuration, or else to public OVOS servers.
+  tts-server:
+    <<: *service
+    profiles: [tts-server]
+    image: ovos-wyoming-tts-server
+    build:
+      context: .
+      args:
+        SERVER: tts
+        PLUGINS: ovos-tts-plugin-server>=0.0.7a1
+    command: ["--plugin-name", "ovos-tts-plugin-server"]
+    ports: ["${TTS_SERVER_PORT:-10600}:8080"]
+    volumes: [*config, "tts-server-models:/models"]
+
+  # Galician. The image is for amd64 and arm64.
+  tts-nos:
+    <<: *service
+    profiles: [tts-nos]
+    image: ovos-wyoming-tts-nos
+    build:
+      context: .
+      args:
+        SERVER: tts
+        PLUGINS: ovos-tts-plugin-nos>=0.7.5
+    command: ["--plugin-name", "ovos-tts-plugin-nos"]
+    ports: ["${TTS_NOS_PORT:-10604}:8080"]
+    volumes: [*config, "tts-nos-models:/models"]
+
+  # The plugin downloads and compiles SAM for the first request of a container.
+  tts-sam:
+    <<: *service
+    profiles: [tts-sam]
+    image: ovos-wyoming-tts-sam
+    build:
+      context: .
+      args:
+        SERVER: tts
+        PLUGINS: ovos-tts-plugin-SAM>=0.1.6a1
+        APT_PACKAGES: git ca-certificates make gcc libc6-dev libsdl1.2-dev
+    command: ["--plugin-name", "ovos-tts-plugin-SAM"]
+    ports: ["${TTS_SAM_PORT:-10605}:8080"]
+    volumes: [*config, "tts-sam-models:/models"]
+
+  # Not a Wyoming server: OVOS as an agent for Home Assistant, on port 8337. It needs
+  # a running ovos-core, and uses the network of the host to connect to its messagebus.
+  persona:
+    <<: *service
+    profiles: [persona]
+    image: ovos-persona
+    build: ./persona-ovos
     network_mode: host
-    #ports:
-    #  - 8337:8337
-    
-  wyoming-ovos-tts-sam:
-    image: jarbasai/ovos-wyoming-tts-sam:latest
-    container_name: wyoming-ovos-tts-sam
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10605:8080
-  wyoming-ovos-tts-nos:
-    image: jarbasai/ovos-wyoming-tts-nos:latest
-    container_name: wyoming-ovos-tts-nos
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10604:8080
-  wyoming-ovos-tts-mimic:
-    image: jarbasai/ovos-wyoming-tts-mimic:latest
-    container_name: wyoming-ovos-tts-mimic
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10603:8080
-  wyoming-ovos-tts-google-tx:
-    image: jarbasai/ovos-wyoming-tts-google-tx:latest
-    container_name: wyoming-ovos-tts-google-tx
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10602:8080
-  wyoming-ovos-tts-matxa:
-    image: jarbasai/ovos-wyoming-tts-matxa:latest
-    container_name: wyoming-ovos-tts-matxa
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10601:8080
-  wyoming-ovos-tts-servers:
-    build:
-      context: ./tts-servers
-      dockerfile: Dockerfile
-    image: jarbasai/ovos-wyoming-tts-servers:latest
-    container_name: wyoming-ovos-tts-servers
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10600:8080
-  wyoming-ovos-stt-servers:
-    build:
-      context: ./stt-servers
-      dockerfile: Dockerfile
-    image: jarbasai/ovos-wyoming-stt-servers:latest
-    container_name: wyoming-ovos-stt-servers
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10501:8080
-  wyoming-ovos-chromium-stt:
-    build:
-      context: ./stt-chromium
-      dockerfile: Dockerfile
-    image: jarbasai/ovos-wyoming-chromium:latest
-    container_name: wyoming-ovos-chromium-stt
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10500:8080
-  wyoming-ovos-wakewords:
-    build:
-      context: ./ww
-      dockerfile: Dockerfile
-    container_name: wyoming-ovos-wakewords
-    image: jarbasai/ovos-wyoming-wakewords:latest
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10900:8080
+    volumes: ["./persona-ovos/persona.json:/persona.json:ro"]
+
+volumes:
+  stt-models:
+  tts-models:
+  wakeword-models:
+  stt-chromium-models:
+  stt-server-models:
+  stt-whisper-models:
+  stt-citrinet-models:
+  stt-nemo-models:
+  tts-server-models:
+  tts-nos-models:
+  tts-sam-models:
