@@ -98,7 +98,7 @@ services:
       context: .
       args:
         SERVER: stt
-        PLUGINS: ovos-stt-plugin-citrinet>=0.1.1a12
+        PLUGINS: ovos-stt-plugin-citrinet>=0.1.2a1
     command: ["--plugin-name", "ovos-stt-plugin-citrinet"]
     ports: ["${STT_CITRINET_PORT:-10504}:8080"]
     volumes: [*config, "stt-citrinet-models:/models"]
