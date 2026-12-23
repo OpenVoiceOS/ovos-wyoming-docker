@@ -113,7 +113,8 @@ services:
       args:
         SERVER: stt
         PLUGINS: ovos-stt-plugin-nemo>=0.2.6a11
-        APT_PACKAGES: ffmpeg
+        # pesq, a dependency of NeMo, has no wheel
+        APT_PACKAGES: ffmpeg g++
     command: ["--plugin-name", "ovos-stt-plugin-nemo"]
     ports: ["${STT_NEMO_PORT:-10505}:8080"]
     volumes: [*config, "stt-nemo-models:/models"]
