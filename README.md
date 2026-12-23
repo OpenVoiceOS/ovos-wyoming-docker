@@ -20,10 +20,13 @@ A collection of Docker images for running [OVOS](https://openvoiceos.org) servic
 ### Start the services
 
 ```bash
+git clone https://github.com/OpenVoiceOS/ovos-wyoming-docker
+cd ovos-wyoming-docker
 docker compose up -d
 ```
 
-This builds and starts three services. The first start downloads the models.
+This builds and starts three services. The first start downloads the models. Wait until
+`docker compose ps` shows `healthy` for each service before you add it to Home Assistant.
 
 | Service | Plugin | Port |
 |---|---|---|
@@ -44,7 +47,7 @@ These services start only with their profile, for example
 | `stt-whisper` | `ovos-stt-plugin-whisper` | 10503 | Whisper models of Hugging Face. |
 | `stt-citrinet` | `ovos-stt-plugin-citrinet` | 10504 | One small model for each of nine languages. |
 | `stt-nemo` | `ovos-stt-plugin-nemo` | 10505 | NVIDIA NeMo models. |
-| `persona` | | 8337 | Not a Wyoming server: OVOS as an agent for Assist. |
+| `persona` | | 8337 | Not a Wyoming server: OVOS as an agent for Assist. Needs a running `ovos-core`, which this repository does not contain. |
 
 [Services and models](docs/models.md) has the models, the languages, and the GPU settings.
 
