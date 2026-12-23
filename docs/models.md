@@ -119,7 +119,8 @@ service `wakeword` uses `ovos-ww-plugin-vosk` for the same wake word.
 ## NVIDIA GPU
 
 The images contain torch for the CPU. The build argument `TORCH_BACKEND` selects a CUDA
-version, for example `cu128`. This build is not tested. The container also needs access to
+version, for example `cu128`. Build the image again after the change, as in
+[Configuration](../README.md#configuration). This build is not tested. The container also needs access to
 the GPU, and `use_cuda` must be `true` in the section of the plugin.
 
 ## AMD GPU with ROCm
@@ -142,10 +143,11 @@ services:
     group_add: ["992"]
 ```
 
-After the build, make sure that the image still has the torch for ROCm. The version must
-contain `rocm`:
+Build the image, and make sure that it still has the torch for ROCm. The version must contain
+`rocm`:
 
 ```bash
+docker compose build stt-whisper
 docker compose run --rm --entrypoint python3 stt-whisper -c "import torch; print(torch.__version__)"
 ```
 
@@ -170,6 +172,11 @@ The older `-rocm` images were variants of the Whisper, MyNorthAI, HiTZ and NeMo 
 `persona` is not a Wyoming server. It gives OVOS to Home Assistant as an agent, through
 the Ollama integration on port 8337. It needs a running `ovos-core`, and connects to the
 messagebus at `127.0.0.1:8181`. The file `persona-ovos/persona.json` sets the address.
+Restart the service after a change.
+
+The container uses the network of the host. The API listens on all addresses of the host, it has
+no password, and it accepts requests from all web pages. Use a firewall to limit the devices
+that can connect.
 
 The agent plugin is `ovos-messagebus`. The older solver `ovos-solver-bus-plugin` is not in
 `ovos-bus-client` 2.0 and later. If you have your own `persona.json`, change the name.

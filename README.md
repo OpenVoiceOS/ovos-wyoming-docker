@@ -51,6 +51,8 @@ and the port of the service. Home Assistant does not discover the services by it
 ![image](https://github.com/user-attachments/assets/4c8ebdca-cc80-4747-ab3a-9a4b23d70343)
 
 The service `persona` is an agent for Assist. Add it with the Ollama integration, at port 8337.
+It has no password: each device on your network can use it. See
+[The persona service](docs/models.md#the-persona-service).
 
 ![image](https://github.com/user-attachments/assets/18e28f47-7acf-4f36-a121-4451cec66a38)
 
@@ -65,20 +67,44 @@ Point your Wyoming satellites to OVOS.
 ## Configuration
 
 All services read [`config/mycroft.conf`](config/mycroft.conf): the language, the
-models, the voices and the wake words. Restart the services after a change.
+models, the voices and the wake words. Restart the services after a change:
+
+```bash
+docker compose restart
+```
 
 To use another file or other ports, copy `.env.example` to `.env` and change the values.
 
-For another OVOS plugin, copy a service in `docker-compose.yml` and change the build
-argument `PLUGINS` and the option `--plugin-name`. The build argument `APT_PACKAGES`
-installs the programs that a plugin runs. A TTS plugin must write WAV files.
+`docker compose up` does not build an image again when it exists. After a change of a build
+argument, or to get newer plugins, build the image and start the service:
+
+```bash
+docker compose build --pull --no-cache stt
+docker compose up -d stt
+```
+
+### Another plugin
+
+Copy a service in `docker-compose.yml`, and change all of these in the copy:
+
+- the name of the service, and the name in `image`
+- the build argument `PLUGINS`, and the option `--plugin-name`
+- the port, and the name of the volume, here and in the list `volumes` at the end of the file
+
+The build argument `APT_PACKAGES` installs the programs that a plugin runs. A TTS plugin must
+write WAV files.
 
 ---
 
 ## Change from the older images
 
 The older setup had one image for each model. Before you start the new services, stop and
-remove the older containers, because some ports are the same.
+remove the older containers, because some ports are the same. In the folder of this repository,
+this command removes them:
+
+```bash
+docker compose down --remove-orphans
+```
 
 | | Older setup | This setup |
 |---|---|---|
@@ -96,7 +122,7 @@ model and the language for each older image.
 
 ## Testing
 
-`docker compose ps` shows `healthy` when a server answers.
+`docker compose ps` shows `healthy` when a Wyoming server answers. `persona` has no health check.
 [`tests/test_services.py`](tests/test_services.py) checks the files without a container.
 [`tests/test_requests.py`](tests/test_requests.py) sends a real request to each running
 service, and needs `espeak-ng` on your computer.

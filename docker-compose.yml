@@ -1,7 +1,7 @@
 # docker compose up -d                                  the services stt, tts and wakeword
 # docker compose --profile tts-nos up -d                and one of the others
 #
-# Another plugin: copy a service, and change PLUGINS and --plugin-name.
+# Another plugin: see "Configuration" in README.md.
 
 x-service: &service
   restart: unless-stopped
@@ -169,6 +169,7 @@ services:
     image: ovos-persona
     build: ./persona-ovos
     network_mode: host
+    volumes: ["./persona-ovos/persona.json:/persona.json:ro"]
 
 volumes:
   stt-models:
