@@ -1,94 +1,112 @@
-services:
+# docker compose up -d                                  the services stt, tts and wakeword
+# docker compose --profile tts-nos up -d                and one of the others
+#
+# Another plugin: copy a service, and change PLUGINS and --plugin-name.
 
-  ovos-assist-agent:
-    image: ovos-persona/ovos-core
-    restart: always
-    container_name: ovos_core_persona
-    # network_mode: host in order to be able to connect to the bus
-    network_mode: host
-    #ports:
-    #  - 8337:8337
-    
-  wyoming-ovos-tts-sam:
-    image: jarbasai/ovos-wyoming-tts-sam:latest
-    container_name: wyoming-ovos-tts-sam
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10605:8080
-  wyoming-ovos-tts-nos:
-    image: jarbasai/ovos-wyoming-tts-nos:latest
-    container_name: wyoming-ovos-tts-nos
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10604:8080
-  wyoming-ovos-tts-mimic:
-    image: jarbasai/ovos-wyoming-tts-mimic:latest
-    container_name: wyoming-ovos-tts-mimic
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10603:8080
-  wyoming-ovos-tts-google-tx:
-    image: jarbasai/ovos-wyoming-tts-google-tx:latest
-    container_name: wyoming-ovos-tts-google-tx
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10602:8080
-  wyoming-ovos-tts-matxa:
-    image: jarbasai/ovos-wyoming-tts-matxa:latest
-    container_name: wyoming-ovos-tts-matxa
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10601:8080
-  wyoming-ovos-tts-servers:
+x-service: &service
+  restart: unless-stopped
+
+x-config: &config ${MYCROFT_CONF:-./config/mycroft.conf}:/etc/mycroft/mycroft.conf:ro
+
+services:
+  stt:
+    <<: *service
+    image: ovos-wyoming-stt-fasterwhisper
     build:
-      context: ./tts-servers
-      dockerfile: Dockerfile
-    image: jarbasai/ovos-wyoming-tts-servers:latest
-    container_name: wyoming-ovos-tts-servers
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10600:8080
-  wyoming-ovos-stt-servers:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-fasterwhisper>=0.4.1a6
+    command: ["--plugin-name", "ovos-stt-plugin-fasterwhisper"]
+    ports: ["${STT_PORT:-10502}:8080"]
+    volumes: [*config, "stt-models:/models"]
+
+  tts:
+    <<: *service
+    image: ovos-wyoming-tts-piper
     build:
-      context: ./stt-servers
-      dockerfile: Dockerfile
-    image: jarbasai/ovos-wyoming-stt-servers:latest
-    container_name: wyoming-ovos-stt-servers
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10501:8080
-  wyoming-ovos-chromium-stt:
+      context: .
+      args:
+        SERVER: tts
+        PLUGINS: ovos-tts-plugin-piper>=0.2.6a2
+        APT_PACKAGES: espeak-ng
+    command: ["--plugin-name", "ovos-tts-plugin-piper"]
+    ports: ["${TTS_PORT:-10606}:8080"]
+    volumes: [*config, "tts-models:/models"]
+
+  wakeword:
+    <<: *service
+    image: ovos-wyoming-wakeword-vosk
     build:
-      context: ./stt-chromium
-      dockerfile: Dockerfile
-    image: jarbasai/ovos-wyoming-chromium:latest
-    container_name: wyoming-ovos-chromium-stt
-    restart: unless-stopped
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10500:8080
-  wyoming-ovos-wakewords:
+      context: .
+      args:
+        SERVER: wakeword
+        PLUGINS: ovos-ww-plugin-vosk>=0.1.14a1
+    ports: ["${WAKEWORD_PORT:-10900}:8080"]
+    volumes: [*config, "wakeword-models:/models"]
+
+  # Sends the audio to Google.
+  stt-chromium:
+    <<: *service
+    profiles: [stt-chromium]
+    image: ovos-wyoming-stt-chromium
     build:
-      context: ./ww
-      dockerfile: Dockerfile
-    container_name: wyoming-ovos-wakewords
-    image: jarbasai/ovos-wyoming-wakewords:latest
-    volumes:
-      - ${CONFIG_BASE_DIR}/mycroft.conf:/etc/mycroft/mycroft.conf
-    ports:
-      - 10900:8080
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-chromium
+        APT_PACKAGES: flac
+    command: ["--plugin-name", "ovos-stt-plugin-chromium"]
+    ports: ["${STT_CHROMIUM_PORT:-10500}:8080"]
+    volumes: [*config, "stt-chromium-models:/models"]
+
+  # Sends the audio to the servers of the configuration, or else to public OVOS servers.
+  stt-server:
+    <<: *service
+    profiles: [stt-server]
+    image: ovos-wyoming-stt-server
+    build:
+      context: .
+      args:
+        SERVER: stt
+        PLUGINS: ovos-stt-plugin-server>=0.1.6a1
+    command: ["--plugin-name", "ovos-stt-plugin-server"]
+    ports: ["${STT_SERVER_PORT:-10501}:8080"]
+    volumes: [*config, "stt-server-models:/models"]
+
+  # Sends the text to the servers of the configuration, or else to public OVOS servers.
+  tts-server:
+    <<: *service
+    profiles: [tts-server]
+    image: ovos-wyoming-tts-server
+    build:
+      context: .
+      args:
+        SERVER: tts
+        PLUGINS: ovos-tts-plugin-server>=0.0.7a1
+    command: ["--plugin-name", "ovos-tts-plugin-server"]
+    ports: ["${TTS_SERVER_PORT:-10600}:8080"]
+    volumes: [*config, "tts-server-models:/models"]
+
+  # Galician. The image is for amd64 and arm64.
+  tts-nos:
+    <<: *service
+    profiles: [tts-nos]
+    image: ovos-wyoming-tts-nos
+    build:
+      context: .
+      args:
+        SERVER: tts
+        PLUGINS: ovos-tts-plugin-nos>=0.7.5
+    command: ["--plugin-name", "ovos-tts-plugin-nos"]
+    ports: ["${TTS_NOS_PORT:-10604}:8080"]
+    volumes: [*config, "tts-nos-models:/models"]
+
+volumes:
+  stt-models:
+  tts-models:
+  wakeword-models:
+  stt-chromium-models:
+  stt-server-models:
+  tts-server-models:
+  tts-nos-models:
