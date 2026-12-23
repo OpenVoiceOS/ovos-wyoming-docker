@@ -173,3 +173,6 @@ messagebus at `127.0.0.1:8181`. The file `persona-ovos/persona.json` sets the ad
 
 The agent plugin is `ovos-messagebus`. The older solver `ovos-solver-bus-plugin` is not in
 `ovos-bus-client` 2.0 and later. If you have your own `persona.json`, change the name.
+
+---
+[Home](../README.md)
